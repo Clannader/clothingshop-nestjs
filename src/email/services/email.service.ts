@@ -19,7 +19,7 @@ import { CodeException } from '@/common/exceptions';
 import { CodeEnum } from '@/common/enum';
 import { AopLogger } from '@/logger';
 import dns from 'node:dns';
-import { postForm } from 'axios';
+import Axios from 'axios';
 
 /** 隐式 TLS(SSL)端口,该端口需要 secure=true,其余端口由 nodemailer 自动协商 STARTTLS */
 const SMTP_SSL_PORT = 465;
@@ -231,7 +231,7 @@ export class EmailService {
      * （/.default 代表「应用注册里已授予管理员同意的全部应用权限」，不能写成 SMTP.Send 这类委托权限）
      */
     const SMTP_TOKEN_SCOPE = 'https://outlook.office365.com/.default';
-    const response = await postForm(`${TOKEN_BASE}/token`, {
+    const response = await Axios.postForm(`${TOKEN_BASE}/token`, {
       grant_type: 'client_credentials',
       client_id: CLIENT_ID,
       client_secret: CLIENT_SECRET,
