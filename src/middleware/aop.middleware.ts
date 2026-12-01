@@ -5,6 +5,8 @@ import {
   CmsResponse,
   filterXss,
   mongoSanitize,
+  SecurityOptions,
+  LanguageType,
 } from '@/common';
 import { CodeEnum } from '@/common/enum';
 import { ConfigService } from '@/common/config';
@@ -40,8 +42,14 @@ export class AopMiddleware implements NestMiddleware {
     const securityRequest = Utils.isHasSecurityHeader(req);
     if (securityRequest) {
       // 这里很神奇,就算报错了,也catch不到这里的异常
-      const rawBody = await this.memoryCacheService.rsaPrivateDecrypt(
+      const securityOptions: SecurityOptions = {
+        securityToken: <string>req.headers['security-token'],
+      };
+      const language: LanguageType = Utils.getHeadersLanguage(req);
+      const rawBody = await this.memoryCacheService.aesDecrypt(
+        language,
         req.rawBody.toString(),
+        securityOptions,
       );
       req.body = JSON.parse(rawBody);
     }

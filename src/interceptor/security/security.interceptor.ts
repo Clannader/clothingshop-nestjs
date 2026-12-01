@@ -26,7 +26,7 @@ export class SecurityInterceptor implements NestInterceptor {
             // securityId: <string>request.headers['security-id'],
           };
           const language: LanguageType = Utils.getHeadersLanguage(request);
-          return this.memoryCacheService.aesDecrypt(
+          return this.memoryCacheService.aesEncrypt(
             language,
             JSON.stringify(value),
             securityOptions,
