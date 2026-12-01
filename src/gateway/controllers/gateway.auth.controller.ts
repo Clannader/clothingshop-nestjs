@@ -138,6 +138,7 @@ export class GatewayAuthController {
       session,
       refreshExpires,
     );
+    resp.expiresIn = accessExpires;
     return resp;
   }
 
@@ -189,6 +190,7 @@ export class GatewayAuthController {
       );
       // refreshToken原样返回
       resp.refreshToken = params.refreshToken;
+      resp.expiresIn = iat + accessExpires - nowExpires;
       return resp;
     }
     // accessToken过期了才会去真的更新时间
@@ -218,6 +220,7 @@ export class GatewayAuthController {
     resp.accessToken = this.tokenService.generateToken(result, accessExpires);
     result.expires = refreshExpires;
     resp.refreshToken = this.tokenService.generateToken(result, refreshExpires);
+    resp.expiresIn = accessExpires;
     return resp;
   }
 

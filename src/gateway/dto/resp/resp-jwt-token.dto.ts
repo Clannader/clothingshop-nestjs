@@ -14,4 +14,9 @@ export class RespJwtTokenDto extends CommonResult {
     description: 'Token失效时,用于刷新Token',
   })
   refreshToken: string;
+
+  @ApiProperty({
+    description: 'Token有效期',
+  })
+  expiresIn: number;
 }
