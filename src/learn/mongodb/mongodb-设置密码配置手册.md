@@ -88,7 +88,7 @@ node -e "console.log(require('crypto').randomBytes(756).toString('base64'))" | O
 ### B2. 在 PRIMARY 上建管理员（趁无认证，**重启前必做**）
 
 ```powershell
-& '~\MongoDB\Server\mongodb-shell\bin\mongosh.exe' --port 27017
+& '~\mongodb-shell\bin\mongosh.exe' --port 27017
 ```
 
 ```js
