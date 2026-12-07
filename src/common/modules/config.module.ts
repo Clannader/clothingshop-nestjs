@@ -1,4 +1,4 @@
-import { DynamicModule, Module, ClassProvider } from '@nestjs/common';
+import { DynamicModule, Module, Provider } from '@nestjs/common';
 import { DotenvExpandOptions, expand } from 'dotenv-expand';
 import { join } from 'path';
 import * as fs from 'fs';
@@ -31,21 +31,21 @@ export class ConfigModule {
     const secretConfig = this.loadSecretFile();
     this.assignVariablesToProcess(envConfig);
     const isToken = !Utils.isEmpty(options.token);
-    // Nestjs中,providers一个元素就会实例化一次对象
-    // 这里就会实例化2次ConfigService
+    // Nestjs中, useClass 注册一个 provider 就会实例化一次对象
+    // 这里只实例化 1 次 ConfigService: 类 token 注册唯一实例, 自定义 token(GLOBAL_CONFIG 等)用 useExisting 做别名, 共用同一实例
     const providers = [
-      // 这里是第一次实例化
+      // 唯一一次实例化
       {
         provide: ConfigService,
         useClass: ConfigService,
       },
-    ] as ClassProvider[];
+    ] as Provider[];
     if (isToken) {
       providers.push({
-        // 这里是第二次实例化
+        // token 只是别名, 复用上面的实例, 不再 new 第二次
+        // 不同 iniPath 的场景: register 是动态模块, 各自模块内部各有一份实例, 互不影响
         provide: options.token,
-        useClass: ConfigService,
-        // useExisting: ConfigService,  // 复用同一个实例，只 new 一次,如果复用同一个实例,不同iniPath不知道会不会有问题
+        useExisting: ConfigService,
       });
     }
     const configProviderTokens = isToken ? [options.token] : [];
