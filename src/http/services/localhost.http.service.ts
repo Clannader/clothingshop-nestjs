@@ -89,7 +89,7 @@ export class LocalhostHttpService extends HttpAbstractService {
       {
         headers: {
           'security-token': securityToken,
-          'security-id': sessionStorage?.sessionId,
+          // 'security-id': sessionStorage?.sessionId,
         },
       },
     );
