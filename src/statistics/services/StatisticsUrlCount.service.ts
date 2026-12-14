@@ -56,6 +56,7 @@ export class StatisticsUrlCountService {
           // 插入第一次最近整分钟记录
           this.insertManyData([firstBuffer]);
           // 开始转化记录频率,每一分钟一次,收集10次才插入数据库
+          // 收集每一分钟的记录统计,收集10次,也就是收集10分钟才存库
           return this.statUrlCountSubject.pipe(
             bufferTime(60 * 1000),
             map((buffer) => {
