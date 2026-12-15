@@ -49,6 +49,7 @@ export class ValidationPipe<T> implements PipeTransform<T> {
       'customValidation',
       'arrayMinSize',
       'arrayNotEmpty',
+      'unknownValue',
     ];
     let content = 'Validation failed';
     forEach(keys, (v) => {
