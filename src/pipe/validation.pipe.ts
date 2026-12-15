@@ -13,7 +13,10 @@ export class ValidationPipe<T> implements PipeTransform<T> {
     const object = plainToInstance(metatype, value, {
       excludeExtraneousValues: true,
     });
-    const errors: ValidationError[] = await validate(object);
+    const errors: ValidationError[] = await validate(object, {
+      // class-validator:0.15版本以后新增特性,管道里关闭未知值校验（影响全局，需谨慎）
+      // forbidUnknownValues: true,
+    });
     if (errors.length > 0) {
       // 如果报错,取第一个提示
       // 发现不能直接取第一个做提示,因为有多个错误时,返回的第一个并不是想要的那个提示语
