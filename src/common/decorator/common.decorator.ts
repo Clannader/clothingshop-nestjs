@@ -91,7 +91,7 @@ export function ApiCommon(options?: HeadersOptions) {
   if (options.showJwtToken) {
     headers.push({
       name: 'Authorization',
-      description: 'JWT Token (`Bearer accessToken`)',
+      description: 'JWT/User Token (`Bearer accessToken`)',
       required: true,
     });
   }

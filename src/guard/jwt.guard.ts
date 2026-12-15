@@ -144,6 +144,7 @@ export class JwtGuard implements CanActivate {
         ),
       );
     }
+    // TODO 这里虽然JWT验证通过了,但是后续业务无法获得JWT这个session的值,需要同adminSession一样新增一个修饰器
     return true;
   }
 }

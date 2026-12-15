@@ -23,7 +23,7 @@ export class TokenService {
    * @param expired
    */
   generateToken(session: CmsSession, expired: StringValue | number) {
-    return this.jwtService.sign(session, { expiresIn: expired });
+    return this.jwtService.sign(session, { expiresIn: expired, algorithm: 'HS256' });
   }
 
   /**
@@ -33,7 +33,7 @@ export class TokenService {
    */
   verifyToken(language: LanguageType, token: string) {
     try {
-      return this.jwtService.verify(token);
+      return this.jwtService.verify(token, { algorithms: ['HS256'] });
     } catch ({ name, message }) {
       if (name === 'TokenExpiredError') {
         throw new CodeException(

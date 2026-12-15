@@ -33,6 +33,7 @@ export class UserSessionService {
       return jwt.verify(
         token,
         this.configService.get<string>('jwtSecret'),
+        { algorithms: ['HS256'] }
       ) as any;
     } catch ({ name, message }) {
       if (name === 'TokenExpiredError') {
