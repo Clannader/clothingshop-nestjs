@@ -23,7 +23,10 @@ export class TokenService {
    * @param expired
    */
   generateToken(session: CmsSession, expired: StringValue | number) {
-    return this.jwtService.sign(session, { expiresIn: expired, algorithm: 'HS256' });
+    return this.jwtService.sign(session, {
+      expiresIn: expired,
+      algorithm: 'HS256',
+    });
   }
 
   /**
