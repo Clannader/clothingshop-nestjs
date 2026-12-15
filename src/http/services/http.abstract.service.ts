@@ -242,20 +242,4 @@ export abstract class HttpAbstractService {
     }
     return publicKey;
   }
-
-  protected async getSecuritySession() {
-    const sessionObservable = this.makeObservable(
-      this.service.post,
-      '/cms/api/user/getSecuritySession',
-      {},
-    );
-    const [err, result] = await Utils.toPromise(
-      firstValueFrom(sessionObservable),
-    );
-    if (err) {
-      // TODO 以后处理抛出异常
-      return {};
-    }
-    return result.data;
-  }
 }

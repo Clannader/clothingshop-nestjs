@@ -539,10 +539,46 @@ export class TestController {
   @ApiCustomResponse({
     type: CommonResult,
   })
-  testHttpService(@Body() params: ReqTestSchemaDto) {
+  @UseGuards(SessionGuard)
+  @UseInterceptors(HttpInterceptor)
+  async testHttpService(
+    @Body() params: ReqTestSchemaDto,
+    @UserSession() session: CmsSession,
+  ) {
     const resp = new CommonResult();
-
+    const service = await this.httpFactoryService.getHttpService(
+      session,
+      <ServiceType>params.testField,
+    );
+    let err, respResult;
+    if (params.testField === 'localhost') {
+      [err, respResult] = await Utils.toPromise(
+        service.get<RespTimeZoneAllDto>('/cms/api/timeZone/allList'),
+      );
+      if (err) {
+        console.error(err.message);
+      } else {
+        console.log(respResult.data.timeZones.length);
+      }
+    } else if (params.testField === 'staging') {
+      [err, respResult] = await Utils.toPromise(
+        service.post('/ifc/web/HotelList/getHotelList'),
+      );
+      if (err) {
+        console.error(err.message);
+      } else {
+        console.log(respResult.data.total);
+      }
+    } else if (params.testField === 'jwt') {
+      [err, respResult] = await Utils.toPromise(
+        service.get('/gateway/api/system/config/search'),
+      );
+      if (err) {
+        console.error(err.message);
+      } else {
+        console.log(respResult.data.config);
+      }
+    }
     return resp;
   }
-
 }
