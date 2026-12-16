@@ -10,7 +10,7 @@ import {
 } from '@/common/decorator';
 import { UserTokenService } from '../services';
 import { SessionGuard } from '@/guard';
-import { CommonResult } from '@/common';
+import { RespUserTokenGenerateDto } from '../dto';
 
 @ApiCommon()
 @UseGuards(SessionGuard)
@@ -26,9 +26,12 @@ export class UserTokenController {
     description: '生成一个用户凭证',
   })
   @ApiCustomResponse({
-    type: CommonResult,
+    type: RespUserTokenGenerateDto,
   })
   generateToken() {
-    return this.userTokenService.generateToken();
+    // TODO 可能要写一个Guards,无法使用Token验证获取token
+    const resp = new RespUserTokenGenerateDto();
+    resp.token = this.userTokenService.generateToken();
+    return resp;
   }
 }
