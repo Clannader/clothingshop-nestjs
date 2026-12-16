@@ -26,6 +26,10 @@ export class TokenService {
     return this.jwtService.sign(session, {
       expiresIn: expired,
       algorithm: 'HS256',
+      notBefore: 0,
+      issuer: 'http://localhost:5000', // 签发者
+      audience: 'CN.API', // 接收方（哪个服务用这个 token）
+      subject: session.adminId, // 主体（通常是用户 ID）
     });
   }
 
