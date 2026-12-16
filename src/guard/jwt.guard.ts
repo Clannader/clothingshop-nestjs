@@ -66,6 +66,7 @@ export class JwtGuard implements CanActivate {
       this.userSessionService.verifyToken(language, value);
     delete jwtSession.iat;
     delete jwtSession.exp;
+    // TODO 这里要注意jwtSession已经新增了iss,sub,aud,nbf这几个节点
     if (!Utils.isEmpty(expires)) {
       // 如果expires不为空,说明使用的是refreshToken进来,不能访问业务
       throw new CodeException(
