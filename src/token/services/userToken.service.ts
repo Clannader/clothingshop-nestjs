@@ -7,7 +7,7 @@ import { UserTokenSchemaService } from '@/entities/services';
 import { UserToken, UserTokenDocument } from '@/entities/schema';
 
 import { crc32 } from 'node:zlib';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 /** 随机段长度（30 位 Base62） */
 const RANDOM_LENGTH: number = 30;
@@ -43,7 +43,33 @@ const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 @Injectable()
 export class UserTokenService {
   generateToken(prefix = 'cmp_') {
-    if (!Object.hasOwn(TOKEN_PREFIXES, prefix)) {
+    const tokenId = `token_${randomBytes(6).toString('hex')}`;
+    const token = this.getTokenString(prefix);
+    const tokenStore = {
+      tokenId,
+      digest: this.sha256Digest(token),
+      // user,
+      // tokenType,
+      prefix,
+      // scopes: [...scopes],
+      // permissions: [...permissions],
+      // clientId,
+      // issuedAt,
+      // expiresAt: issuedAt + ttlMs,
+      // lastUsedAt: issuedAt,
+      // revoked: false,
+      // revokedAt: null,
+    };
+    console.log(tokenStore);
+    return token;
+  }
+
+  deleteToken() {}
+
+  modifyToken() {}
+
+  private getTokenString(prefix = 'cmp_') {
+    if (!Object.prototype.hasOwnProperty.call(TOKEN_PREFIXES, prefix)) {
       throw new TypeError(
         `generateToken: 未知 token 前缀 ${JSON.stringify(prefix)}`,
       );
@@ -53,9 +79,9 @@ export class UserTokenService {
     return prefix + payload + checksum;
   }
 
-  deleteToken() {}
-
-  modifyToken() {}
+  private sha256Digest(token: string) {
+    return createHash('sha256').update(token).digest('hex');
+  }
 
   private toBase62(num: number, length: number) {
     if (!Number.isInteger(num) || num < 0) {
