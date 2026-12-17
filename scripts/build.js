@@ -5,9 +5,15 @@ const archiver = require('archiver');
 const version = pkg.version;
 
 const packagePath = path.join(process.cwd(), 'build');
+// 设置Nodejs老生代内存=512+3*8(--max-semi-space-size),不设置好像是4G,新生代内存=3*8(--max-semi-space-size),不设置好像是64,也就是3*64
+// v24版本之后的新生代比v24版本以前的要高很多,如果不设置内存会无缘无故的涨,设置8才和之前v24版本的差不多
+const nodeParams = '--max_old_space_size=512 --max-semi-space-size=8';
 
 // 生成新的package.json和run.bat
-const runBatContentArray = ['npm uninstall all && node main.js', 'pause'];
+const runBatContentArray = [
+  `npm uninstall all && node ${nodeParams} main.js`,
+  'pause',
+];
 fs.writeFileSync(
   path.join(packagePath, 'run.bat'),
   runBatContentArray.join('\r\n'),
@@ -20,7 +26,7 @@ delete pkg.devDependencies;
 const startScript = pkg.scripts.start;
 delete pkg.scripts;
 pkg.scripts = {
-  start: 'node main.js',
+  start: `node ${nodeParams} main.js`,
 };
 fs.writeFileSync(
   path.join(packagePath, 'package.json'),
