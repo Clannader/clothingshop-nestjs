@@ -48,6 +48,11 @@ export class UserToken {
   @Prop({
     type: String,
   })
+  tokenName: string; // Token 名字
+
+  @Prop({
+    type: String,
+  })
   digest: string; // Token Digest
 
   @Prop({
