@@ -1,23 +1,30 @@
 // import { TestSchemaDto } from './test-schema.dto';
 import { Expose } from 'class-transformer';
+import { IsDefined, IsNumber, IsString } from 'class-validator';
 
 export class ReqTestSchemaDto {
   /**
    * 测试字段
    */
   @Expose()
+  @IsDefined()
+  @IsString()
   testField: string;
 
   /**
    * 测试字段2
    */
   @Expose()
+  @IsDefined()
+  @IsString()
   sessionId: string;
 
   /**
    * 测试数字
    */
   @Expose()
+  @IsDefined()
+  @IsNumber()
   testNumber: number;
 
   /**

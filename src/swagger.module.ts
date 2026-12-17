@@ -15,6 +15,7 @@ import { RightsCodesModule, RightsGroupModule } from './rights';
 import { SubRecordModule } from './subRecord';
 import { MqttModule, MqttTestingModule } from './mqtt';
 import { EmailModule } from './email';
+import { UserTokenModule } from './token';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { EmailModule } from './email';
     MqttModule,
     MqttTestingModule,
     EmailModule,
+    UserTokenModule,
   ],
 })
 export class SwaggerModule {}

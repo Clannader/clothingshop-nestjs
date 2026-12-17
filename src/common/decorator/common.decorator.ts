@@ -91,14 +91,14 @@ export function ApiCommon(options?: HeadersOptions) {
   if (options.showJwtToken) {
     headers.push({
       name: 'Authorization',
-      description: 'JWT Token (`Bearer accessToken`)',
+      description: 'JWT/User Token (`Bearer accessToken`)',
       required: true,
     });
   }
   if (options.showRsaToken) {
     headers.push({
       name: 'Security-Token',
-      description: '客户端使用公钥加密生成的密钥',
+      description: '客户端使用公钥加密自己生成的密钥',
       required: options.rsaTokenRequired,
     });
     // headers.push({
@@ -184,14 +184,14 @@ export function ApiCustomResponse(
   if (addHeaders.showRsaToken) {
     headers.push({
       name: 'Security-Token',
-      description: '客户端使用公钥加密生成的密钥',
+      description: '客户端使用公钥加密自己生成的密钥',
       required: addHeaders.rsaTokenRequired,
     });
-    headers.push({
-      name: 'Security-Id',
-      description: '服务器授权的安全ID号',
-      required: addHeaders.rsaTokenRequired,
-    });
+    // headers.push({
+    //   name: 'Security-Id',
+    //   description: '服务器授权的安全ID号',
+    //   required: addHeaders.rsaTokenRequired,
+    // });
   }
   return applyDecorators(
     ApiHeaders(headers),

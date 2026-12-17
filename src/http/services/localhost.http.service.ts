@@ -61,25 +61,14 @@ export class LocalhostHttpService extends HttpAbstractService {
 
   private async loginAction(targetRequest: Observable<AxiosResponse>) {
     const publicKey = await this.getPublicKey();
-    const sessionStorage = await this.getSecuritySession();
-    const tripleKey = crypto.randomBytes(32).toString('hex');
-    const iv = crypto.randomBytes(12).toString('hex');
-    const triplePassword = Utils.tripleDesEncrypt(
-      this.options.password,
-      tripleKey.slice(0, 32) + sessionStorage?.accessKey?.slice(32, 64),
-      iv.slice(0, 12) + sessionStorage?.vectorValue?.slice(12, 24),
-    );
-    const tokenParams = {
-      accessKey: tripleKey,
-      vectorValue: iv,
-    };
+    const aesKey = crypto.randomBytes(32);
     const securityToken = Utils.rsaPublicEncrypt(
-      JSON.stringify(tokenParams),
+      aesKey.toString('hex'),
       publicKey,
     );
     const loginParams = {
       adminId: this.options.userName,
-      adminPws: triplePassword,
+      adminPws: Utils.aesEncrypt(this.options.password, aesKey),
     };
     // TODO 这里还缺少重试的次数,报错最多重试3次
     const loginObservable = this.makeObservable(
@@ -89,7 +78,6 @@ export class LocalhostHttpService extends HttpAbstractService {
       {
         headers: {
           'security-token': securityToken,
-          'security-id': sessionStorage?.sessionId,
         },
       },
     );

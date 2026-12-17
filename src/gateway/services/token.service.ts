@@ -23,7 +23,14 @@ export class TokenService {
    * @param expired
    */
   generateToken(session: CmsSession, expired: StringValue | number) {
-    return this.jwtService.sign(session, { expiresIn: expired });
+    return this.jwtService.sign(session, {
+      expiresIn: expired,
+      algorithm: 'HS256',
+      notBefore: 0, // 字段nbf
+      issuer: 'http://localhost:5000', // 签发者,字段iss
+      audience: 'CN.API', // 接收方（哪个服务用这个 token）,字段aud
+      subject: session.adminId, // 主体（通常是用户 ID）,字段sub
+    });
   }
 
   /**
@@ -33,7 +40,7 @@ export class TokenService {
    */
   verifyToken(language: LanguageType, token: string) {
     try {
-      return this.jwtService.verify(token);
+      return this.jwtService.verify(token, { algorithms: ['HS256'] });
     } catch ({ name, message }) {
       if (name === 'TokenExpiredError') {
         throw new CodeException(
