@@ -296,8 +296,8 @@ export class TestController {
     //   <ServiceType>params.testField,
     // );
     // let err, respResult;
-    console.time('耗时');
-    await this.memoryCacheService.setMemoryCache('Test', 'HAHA');
+    // console.time('耗时');
+    // await this.memoryCacheService.setMemoryCache('Test', 'HAHA');
     /*if (params.testField === 'localhost') {
       [err, respResult] = await Utils.toPromise(
         service.get<RespTimeZoneAllDto>('/cms/api/timeZone/allList'),
@@ -346,7 +346,7 @@ export class TestController {
         console.log(respResult.data.config);
       }
     }*/
-    console.timeEnd('耗时');
+    // console.timeEnd('耗时');
     // console.log(await this.memoryCacheService.getLatestRsaPem());
     // console.log(
     //   await this.securitySessionCacheService.getSecuritySessionCache(
@@ -527,6 +527,58 @@ export class TestController {
       password: 'password',
       role: role,
     });
+    return resp;
+  }
+
+  @Post('/api/test/httpService')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: '测试HttpService三种请求',
+    description: '测试HttpService三种请求',
+  })
+  @ApiCustomResponse({
+    type: CommonResult,
+  })
+  @UseGuards(SessionGuard)
+  @UseInterceptors(HttpInterceptor)
+  async testHttpService(
+    @Body() params: ReqTestSchemaDto,
+    @UserSession() session: CmsSession,
+  ) {
+    const resp = new CommonResult();
+    const service = await this.httpFactoryService.getHttpService(
+      session,
+      <ServiceType>params.testField,
+    );
+    let err, respResult;
+    if (params.testField === 'localhost') {
+      [err, respResult] = await Utils.toPromise(
+        service.get<RespTimeZoneAllDto>('/cms/api/timeZone/allList'),
+      );
+      if (err) {
+        console.error(err.message);
+      } else {
+        console.log(respResult.data.timeZones.length);
+      }
+    } else if (params.testField === 'staging') {
+      [err, respResult] = await Utils.toPromise(
+        service.post('/ifc/web/HotelList/getHotelList'),
+      );
+      if (err) {
+        console.error(err.message);
+      } else {
+        console.log(respResult.data.total);
+      }
+    } else if (params.testField === 'jwt') {
+      [err, respResult] = await Utils.toPromise(
+        service.get('/gateway/api/system/config/search'),
+      );
+      if (err) {
+        console.error(err.message);
+      } else {
+        console.log(respResult.data.config);
+      }
+    }
     return resp;
   }
 }

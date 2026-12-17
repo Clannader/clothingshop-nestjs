@@ -62,7 +62,7 @@ export class HttpFactoryService {
           protocol: 'http:',
         },
       };
-      options.userName = 'Supervisor';
+      options.userName = 'devoliver';
       options.password =
         '73d1b1b1bc1dabfb97f216d897b7968e44b06457920f00f2dc6c1ed3be25ad4c';
       options.shopId = 'SYSTEM';

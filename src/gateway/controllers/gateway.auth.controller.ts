@@ -69,14 +69,14 @@ export class GatewayAuthController {
   @ApiHeaders([
     {
       name: 'Security-Token',
-      description: '客户端使用公钥加密生成的密钥',
+      description: '客户端使用公钥加密自己生成的密钥',
       required: true,
     },
-    {
-      name: 'Security-Id',
-      description: '服务器授权的安全ID号',
-      required: true,
-    },
+    // {
+    //   name: 'Security-Id',
+    //   description: '服务器授权的安全ID号',
+    //   required: true,
+    // },
   ])
   async authorizeLogin(
     @Body() params: ReqUserLoginDto,
@@ -118,6 +118,8 @@ export class GatewayAuthController {
       requestHost: req.headers['host'],
       isFirstLogin: false, // TODO auth授权也需要拦截首次登录用户修改密码,但是看Swagger除外
       sessionId: sessionId,
+      // TODO 由于jwt可以通过 console.log(Buffer.from('<jwtToken>'.split('.')[1], 'base64').toString('utf8')),解密出Session的信息
+      // 所以权限可能后期需要删除,通过验证用户后,再查一遍用户信息丢到Session中
       encryptRights: Utils.tripleDesEncrypt(
         JSON.stringify(otherInfo.rights),
         sessionId,
