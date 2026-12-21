@@ -43,6 +43,7 @@ const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 @Injectable()
 export class UserTokenService {
   generateToken(prefix = 'cmp_') {
+    // 考虑要不要拆分一个类专门写token生成
     const tokenId = `token_${randomBytes(6).toString('hex')}`;
     const token = this.getTokenString(prefix);
     const tokenStore = {

@@ -22,8 +22,8 @@ export class UserTokenController {
 
   @Post('/generate')
   @ApiOperation({
-    summary: '生成一个用户凭证',
-    description: '生成一个用户凭证',
+    summary: '生成个人访问令牌',
+    description: '生成个人访问令牌',
   })
   @ApiCustomResponse({
     type: RespUserTokenGenerateDto,
