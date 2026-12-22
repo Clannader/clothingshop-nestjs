@@ -35,7 +35,7 @@ for (const rsaUuid of getRsaDirList) {
 const createRsaKey = () => {
   const uuidDir = ensureDir(path.join(rsaDir, v4()));
   const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
-    modulusLength: 2048, // 密钥长度
+    modulusLength: 4096, // 密钥长度
     publicKeyEncoding: {
       type: 'spki', // 公钥格式标准
       format: 'pem', // 输出格式
