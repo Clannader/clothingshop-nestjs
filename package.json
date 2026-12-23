@@ -22,7 +22,7 @@
     "build:dev": "nest build -c nest-cli-build.json",
     "build:prod": "npm run test && npm run test:e2e && npm run build",
     "build:prod:lint": "npm run lint && npm run build:prod",
-    "build:zip": "node scripts/build.js",
+    "build:zip": "node scripts/build.mjs",
     "check:deps": "node scripts/check-deps.mjs",
     "format": "prettier --write \"(src|test)/**/*.ts\" \"(scripts|pm2-config)/**/*.{js,mjs}\" ecosystem.config.js webpack.config.js",
     "start": "cross-env NODE_ENV=development nest start",
