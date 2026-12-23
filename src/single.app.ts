@@ -44,7 +44,7 @@ import { rateLimit, MemoryStore } from 'express-rate-limit';
 import parseEnv from '@/lib/parseEnv';
 import * as fs from 'fs';
 import { ApiTagsDescriptionRegistry } from '@/lib/api-tags-description';
-// import { collectExpressRoutes } from '@/lib/route-collector';
+import { collectExpressRoutes } from '@/lib/route-collector';
 import expressStaticGzip from 'express-static-gzip';
 import { parse as qsParse } from 'qs';
 import { camelCase } from 'lodash';
@@ -555,6 +555,13 @@ export async function bootstrap() {
     );
     return server;
   });
+  // 统计注册的所有路由并写入router.json。NestFactory.create 返回时路由尚未注册(Controller路由在 listen 内部触发的 init()→registerRouter() 时才挂上),收集点必须放在 await app.listen(...) 完成之后;不需要时注释掉即可
+  fs.writeFileSync(
+    'router.json',
+    JSON.stringify(collectExpressRoutes(app), null, 2),
+    'utf-8',
+  );
+  // aopLogger.log('Registered routes dumped to router.json');
   server.keepAliveTimeout = 10 * 1000; // 设置服务器keep alive 为10s,与客户端TCP保持10s长连接无需握手
   // 开始监听同步消息服务
   // syncUpdateCacheService.startListening();

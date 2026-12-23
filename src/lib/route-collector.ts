@@ -5,20 +5,24 @@
  * Express 路由栈收集器
  *
  * 用途:NestJS 启动完成后,把底层 Express 的完整路由栈(layer 树)
- *      收集成 JSON 友好的树形结构,供 single.app.ts 写入 router.json,
+ *      收集成 JSON 友好的结构,供 single.app.ts 写入 router.json,
  *      用于统计所有已注册的路由。
  *
- * 调用时机:NestFactory.create 返回时路由已全部注册完成,
- *          SwaggerModule.setup 也在其调用时挂载,
- *          因此放在 Swagger setup 之后、app.listen 之前即可拿到完整数据。
+ * 调用时机:必须放在 await app.listen(...) 完成之后。
+ *          NestFactory.create 只做依赖扫描与实例化,不注册 HTTP 路由;
+ *          Controller 路由在 listen 内部触发的 init()→registerRouter() 时才注册到 Express,
+ *          Swagger 路由与 app.use 的中间件则是调用时立即注册。
+ *          若在 listen 之前收集,router.json 里只会看到中间件与 Swagger 路由,没有 Controller 路由。
  *
- * 输出格式(树形,字段名沿用原手写遍历代码):
- *   { orgPath, regexp, name?, methods?, fullPath?, children? }
- *   - 路由层(layer.route 存在):methods 取自 route.methods,
- *     children 展开为各 handler 层(每个 handler 层带自己的单个方法)
- *   - 嵌套 router 层(layer.handle.stack 存在):children 递归展开子栈
- *   - 普通中间件层:只有 orgPath + regexp + fullPath(+ name),不带 children
- *   - children 为空时不输出该字段
+ * 输出格式(扁平数组,只收真正的路由层):
+ *   { orgPath, name?, methods?, fullPath }
+ *   - 仅 name === 'handle' 的路由层进数组(router 包中
+ *     Route.prototype.dispatch = function handle(...),REST 方法注册的
+ *     路由层名字固定为 handle),methods 取自 route.methods
+ *   - 中间件层(helmet/cookieParser/session...)与嵌套 router 挂载层
+ *     (name 为 'router' 等)被过滤,不出现在结果里;
+ *     404/异常 handler 因挂在子 router 内也不再输出
+ *   - children 展开/regexp 字段保留在注释中,需要 handler 明细时恢复即可
  *
  * 底层依赖说明(Express 5.3.0 把路由委托给独立 router 包):
  *   - Layer 源码在 node_modules/router/lib/layer.js,
@@ -37,7 +41,7 @@ export interface RouteStackNode {
   /** 层的原始挂载路径 */
   orgPath: string;
   /** 层匹配正则字符串(router 2.x 通常为空串) */
-  regexp: string;
+  // regexp: string;
   /** handler 函数名(匿名函数不输出) */
   name?: string;
   /** HTTP 方法列表(路由层为 route.methods 的键,handler 层为单个方法) */
@@ -75,11 +79,17 @@ interface ExpressInstance {
 const ANONYMOUS_NAME = '<anonymous>';
 /** route.all() 注册的 handler 层没有 method,与 route.methods 的键名对齐用 _all 表示 */
 const ALL_METHODS = '_all';
+/**
+ * 路由层固定名:router 包中 Route.prototype.dispatch = function handle(...),
+ * 所以所有 REST 方法(app.get/post/put/...)注册的路由层 layer.name 都是 'handle';
+ * 中间件层与嵌套 router 挂载层是具体函数名,借此把它们过滤出结果
+ */
+const ROUTE_LAYER_NAME = 'handle';
 
 /**
- * 收集 Express 完整路由栈
+ * 收集 Express 已注册的路由清单
  * @param app NestExpressApplication 实例
- * @returns 根层节点数组,每层含 orgPath/regexp/fullPath,路由层与嵌套 router 层带 children
+ * @returns 路由节点数组,只含 name==='handle' 的路由层(中间件/嵌套 router 挂载层被过滤)
  */
 export function collectExpressRoutes(
   app: NestExpressApplication,
@@ -101,26 +111,37 @@ function walkStack(
   if (!Array.isArray(stack)) {
     return [];
   }
-  return stack.map((layer) => buildNode(layer, parentPath));
+  // 非路由层在 buildNode 里返回 undefined,在这里过滤掉,
+  // 避免 JSON.stringify 把数组中的 undefined 输出成 null
+  return stack
+    .map((layer) => buildNode(layer, parentPath))
+    .filter((node): node is RouteStackNode => node !== undefined);
 }
 
 /**
- * 把单个 layer 转成节点:基础字段 + 按层类型补 methods/children
+ * 把单个 layer 转成节点:只有路由层(name === 'handle')返回节点,其余层返回 undefined
  */
-function buildNode(layer: RouterLayer, parentPath: string): RouteStackNode {
+function buildNode(
+  layer: RouterLayer,
+  parentPath: string,
+): RouteStackNode | undefined {
   const node = createBaseNode(layer, parentPath);
+  // 只收路由层:非 handle 层(中间件/嵌套 router 挂载)不进数组
+  if (node.name !== ROUTE_LAYER_NAME) {
+    return undefined;
+  }
   if (layer.route) {
     node.methods = Object.keys(layer.route.methods ?? {});
   }
-  const children = resolveChildren(layer, node.fullPath);
-  if (children.length > 0) {
-    node.children = children;
-  }
+  // const children = resolveChildren(layer, node.fullPath);
+  // if (children.length > 0) {
+  //   node.children = children;
+  // }
   return node;
 }
 
 /**
- * 构造节点基础字段:orgPath + regexp + fullPath(+ 有意义的 handler 名)
+ * 构造节点基础字段:orgPath + fullPath(+ 有意义的 handler 名)
  */
 function createBaseNode(
   layer: RouterLayer,
@@ -129,7 +150,7 @@ function createBaseNode(
   const orgPath = resolveOrgPath(layer);
   const node: RouteStackNode = {
     orgPath,
-    regexp: layer.regexp?.toString() ?? '',
+    // regexp: layer.regexp?.toString() ?? '',
     fullPath: smartJoinPath(parentPath, orgPath),
   };
   const name = resolveHandlerName(layer);
