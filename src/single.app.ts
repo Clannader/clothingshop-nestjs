@@ -491,6 +491,42 @@ export async function bootstrap() {
     });
   }
 
+  // 统计注册的所有路由,有需要的时候注释回去即可
+  const routerStack = [];
+  const stackArr = function (stack: any) {
+    const arr = {
+      // 需要到module包中修改:express/lib/router/layer.js 46行 新增(this.orgPath = path)
+      // 如果没有则到router/lib/layer.js包中新增(this.orgPath = path)
+      orgPath: stack.orgPath,
+      regexp: stack.regexp.toString(),
+    };
+    if (stack.route) {
+      arr['children'] = stackArr(stack.route.stack[0]);
+    } else if (stack.handle.stack) {
+      const arr2 = [];
+      stack.handle.stack.forEach((j) => {
+        arr2.push(stackArr(j));
+      });
+      arr['children'] = arr2;
+    }
+    if (!Array.isArray(arr['children'])) {
+      delete arr['children'];
+    }
+    return arr;
+  };
+  app
+    .getHttpAdapter()
+    .getInstance()
+    ._router.stack.forEach((v) => {
+      if (v.handle.name === 'router') {
+        v.handle.stack.forEach((j) => {
+          routerStack.push(stackArr(j));
+        });
+      }
+    });
+  fs.writeFileSync('router.json', JSON.stringify(routerStack));
+  // End
+
   // Starts listening for shutdown hooks, 如果加入健康检查官网建议开启
   // app.enableShutdownHooks();
 
