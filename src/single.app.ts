@@ -492,13 +492,6 @@ export async function bootstrap() {
     });
   }
 
-  // Nestjs 架构统计注册的所有路由并写入router.json(收集点必须在所有路由注册完成之后、listen之前),不需要时注释掉即可
-  // fs.writeFileSync(
-  //   'router.json',
-  //   JSON.stringify(collectExpressRoutes(app), null, 2),
-  //   'utf-8',
-  // );
-  // aopLogger.log('Registered routes dumped to router.json');
   // Express 架构统计注册的所有路由,有需要的时候注释回去即可
   // const routerStack = [];
   // const stackArr = function (stack: any) {
@@ -561,7 +554,7 @@ export async function bootstrap() {
   //   JSON.stringify(collectExpressRoutes(app), null, 2),
   //   'utf-8',
   // );
-  // aopLogger.log('Registered routes dumped to router.json');
+  // console.log('Registered routes dumped to router.json');
   server.keepAliveTimeout = 10 * 1000; // 设置服务器keep alive 为10s,与客户端TCP保持10s长连接无需握手
   // 开始监听同步消息服务
   // syncUpdateCacheService.startListening();
