@@ -2,12 +2,14 @@
 // 用法: node scripts/check-deps.mjs（在项目任意位置运行均可，自动定位项目根）
 // 数据源: registry.npmmirror.com（直连快，100 个包约 3 秒）；npmmirror 未收录时回退官方源一次
 // 版本线规则: major>=1 按同 major 线取最新稳定版 = 「最新中版本」；npm 最新稳定发布 = 「最新大版本」
-// 运行产物: <项目根>/dependency-version-check.md（每次运行全量重新查询，不使用缓存，避免报告使用过期数据）
-import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve, join } from 'node:path';
+// 运行产物: <项目根>/fileLogs/dependency-version-check.md（每次运行全量重新查询，不使用缓存，避免报告使用过期数据；fileLogs 目录不存在时自动创建）
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, resolve, basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// 项目名 = 项目根目录名（跨项目复用时报告标题自动跟随目录名）
+const PROJECT_NAME = basename(PROJECT_ROOT);
 const REG = 'https://registry.npmmirror.com';
 const REG_FALLBACK = 'https://registry.npmjs.org';
 const HEADERS = { Accept: 'application/vnd.npm.install-v1+json' };
@@ -126,7 +128,7 @@ const label = {
 };
 
 const now = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
-let md = `# 依赖版本检查报告 — clothingshop-nestjs
+let md = `# 依赖版本检查报告 — ${PROJECT_NAME}
 
 - 项目：\`${pkg.name}\` v${pkg.version}
 - 生成时间：${now}（CST）
@@ -169,6 +171,8 @@ md += `\n## 汇总\n
 if (majorList.length) md += `\n### ⚠️ 有新大版本线的包\n\n${majorList.map(s => `- ${s}`).join('\n')}\n`;
 if (missingList.length) md += `\n### ❗ 声明版本在 registry 不存在的包（install 时会按 ^ 语义解析到线内已有版本或报错，建议修正声明）\n\n${missingList.map(s => `- ${s}`).join('\n')}\n`;
 
+// 输出目录不存在时自动创建（跨项目复用时目标项目可能没有 fileLogs/）
+mkdirSync(dirname(OUT_FILE), { recursive: true });
 writeFileSync(OUT_FILE, md, 'utf8');
 console.log(`报告已生成: ${OUT_FILE}（耗时 ${((Date.now() - t0) / 1000).toFixed(1)}s）`);
 if (failed.size) console.log('查询失败:', [...failed.entries()].map(([k, v]) => `${k}(${v})`).join(', '));
