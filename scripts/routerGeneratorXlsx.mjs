@@ -9,23 +9,8 @@ const data = [];
 data.push(['路由地址']); // 表头
 // const reg = new RegExp('^\/(token|room).*')
 routerJson.forEach((r) => {
-  if (r.children) {
-    r.children.forEach((c) => {
-      // if (reg.test(c.orgPath)) {
-      if (
-        c.orgPath.indexOf('/ifc/web') === -1 &&
-        c.orgPath.indexOf('*') === -1 &&
-        c.orgPath.indexOf('$') === -1
-      ) {
-        // data.push([c.orgPath, c.regexp])
-        data.push([c.orgPath]);
-      }
-      // } else {
-      //
-      // }
-    });
-    // data.push(['', ''])// 空行
-  }
+  // data.push([c.orgPath, c.regexp])
+  data.push([r.orgPath]);
 });
 
 const ws = xlsx.utils.aoa_to_sheet(data);
