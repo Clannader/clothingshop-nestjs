@@ -44,6 +44,7 @@ import { rateLimit, MemoryStore } from 'express-rate-limit';
 import parseEnv from '@/lib/parseEnv';
 import * as fs from 'fs';
 import { ApiTagsDescriptionRegistry } from '@/lib/api-tags-description';
+// import { collectExpressRoutes } from '@/lib/route-collector';
 import expressStaticGzip from 'express-static-gzip';
 import { parse as qsParse } from 'qs';
 import { camelCase } from 'lodash';
@@ -491,7 +492,14 @@ export async function bootstrap() {
     });
   }
 
-  // 统计注册的所有路由,有需要的时候注释回去即可
+  // Nestjs 架构统计注册的所有路由并写入router.json(收集点必须在所有路由注册完成之后、listen之前),不需要时注释掉即可
+  // fs.writeFileSync(
+  //   'router.json',
+  //   JSON.stringify(collectExpressRoutes(app), null, 2),
+  //   'utf-8',
+  // );
+  // aopLogger.log('Registered routes dumped to router.json');
+  // Express 架构统计注册的所有路由,有需要的时候注释回去即可
   // const routerStack = [];
   // const stackArr = function (stack: any) {
   //   const arr = {
