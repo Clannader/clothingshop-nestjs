@@ -1,8 +1,14 @@
-const fs = require('node:fs');
-const path = require('node:path');
-const { v4 } = require('uuid');
-const crypto = require('crypto');
-const validator = require('validator');
+// createRsaPem.mjs — 检查 pem/rsa 下最近一次 RSA 密钥生成时间，超过 30 天自动生成新密钥对
+// 用法: node scripts/createRsaPem.mjs（在项目任意位置运行均可，自动定位项目根）
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { v4 } from 'uuid';
+import validator from 'validator';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '..');
 
 /**
@@ -35,7 +41,7 @@ for (const rsaUuid of getRsaDirList) {
 const createRsaKey = () => {
   const uuidDir = ensureDir(path.join(rsaDir, v4()));
   const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
-    modulusLength: 2048, // 密钥长度
+    modulusLength: 4096, // 密钥长度
     publicKeyEncoding: {
       type: 'spki', // 公钥格式标准
       format: 'pem', // 输出格式

@@ -1,7 +1,10 @@
-const pkg = require('../package.json');
-const fs = require('fs');
-const path = require('path');
-const archiver = require('archiver');
+// build.mjs — 打包构建: 生成 build/run.bat 与精简版 build/package.json, 并把 build/ 压缩为 version/clothingshop-build-<版本>.zip
+// 用法: npm run build:zip（需在项目根目录执行, 依赖 build:dev 先生成 build/ 目录）
+import pkg from '../package.json' with { type: 'json' };
+import fs from 'node:fs';
+import path from 'node:path';
+import archiver from 'archiver';
+
 const version = pkg.version;
 
 const packagePath = path.join(process.cwd(), 'build');
