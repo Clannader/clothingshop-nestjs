@@ -44,6 +44,7 @@ import { rateLimit, MemoryStore } from 'express-rate-limit';
 import parseEnv from '@/lib/parseEnv';
 import * as fs from 'fs';
 import { ApiTagsDescriptionRegistry } from '@/lib/api-tags-description';
+import { collectExpressRoutes } from '@/lib/route-collector';
 import expressStaticGzip from 'express-static-gzip';
 import { parse as qsParse } from 'qs';
 import { camelCase } from 'lodash';
@@ -491,6 +492,44 @@ export async function bootstrap() {
     });
   }
 
+  // Express 架构统计注册的所有路由,有需要的时候注释回去即可
+  // const routerStack = [];
+  // const stackArr = function (stack: any) {
+  //   const arr = {
+  //     // 需要到module包中修改:express/lib/router/layer.js 47行 新增(this.orgPath = path)
+  //     // 如果没有则到router/lib/layer.js包 47行 新增(this.orgPath = path)
+  //     orgPath: stack.orgPath,
+  //     regexp: stack.regexp.toString(),
+  //   };
+  //   if (stack.route) {
+  //     arr['children'] = stackArr(stack.route.stack[0]);
+  //   } else if (stack.handle.stack) {
+  //     const arr2 = [];
+  //     stack.handle.stack.forEach((j) => {
+  //       arr2.push(stackArr(j));
+  //     });
+  //     arr['children'] = arr2;
+  //   }
+  //   if (!Array.isArray(arr['children'])) {
+  //     delete arr['children'];
+  //   }
+  //   return arr;
+  // };
+  // // 如果是旧代码app._router.stack
+  // app
+  //   .getHttpAdapter()
+  //   .getInstance()
+  //   .router.stack.forEach((v) => {
+  //     // 这里都是没问题的,原因是这里并没有把路由加载进去,所以没有router
+  //     if (v.handle.name === 'router') {
+  //       // v.handle.stack.forEach((j) => {
+  //       //   routerStack.push(stackArr(j));
+  //       // });
+  //     }
+  //   });
+  // fs.writeFileSync('router.json', JSON.stringify(routerStack));
+  // End
+
   // Starts listening for shutdown hooks, 如果加入健康检查官网建议开启
   // app.enableShutdownHooks();
 
@@ -509,6 +548,13 @@ export async function bootstrap() {
     );
     return server;
   });
+  // 统计注册的所有路由并写入router.json。NestFactory.create 返回时路由尚未注册(Controller路由在 listen 内部触发的 init()→registerRouter() 时才挂上),收集点必须放在 await app.listen(...) 完成之后;不需要时注释掉即可
+  // fs.writeFileSync(
+  //   'router.json',
+  //   JSON.stringify(collectExpressRoutes(app), null, 2),
+  //   'utf-8',
+  // );
+  // console.log('Registered routes dumped to router.json');
   server.keepAliveTimeout = 10 * 1000; // 设置服务器keep alive 为10s,与客户端TCP保持10s长连接无需握手
   // 开始监听同步消息服务
   // syncUpdateCacheService.startListening();
