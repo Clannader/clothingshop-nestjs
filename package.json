@@ -82,7 +82,7 @@
     "mongodb": "6.22.0",
     "mongoose": "8.24.12",
     "mqtt": "^5.18.1",
-    "nodemailer": "^10.6.7",
+    "nodemailer": "^10.6.11",
     "on-finished": "^2.4.2",
     "qrcode": "^1.5.4",
     "qs": "^6.17.2",
