@@ -43,6 +43,7 @@ import { rateLimit, MemoryStore } from 'express-rate-limit';
 // import { SyncUpdateCacheService } from '@/cache/services';
 import parseEnv from '@/lib/parseEnv';
 import * as fs from 'fs';
+import * as https from 'https';
 import { ApiTagsDescriptionRegistry } from '@/lib/api-tags-description';
 import { collectExpressRoutes } from '@/lib/route-collector';
 import expressStaticGzip from 'express-static-gzip';
@@ -54,35 +55,94 @@ import { camelCase } from 'lodash';
 // import * as moment from 'moment';
 // import * as csurf from 'csurf';
 
+/** http/https两个server统一的keep alive时长(ms):与客户端TCP保持10s长连接,无需重复握手 */
+const KEEP_ALIVE_TIMEOUT_MS = 10 * 1000;
+
+/** startHttpsServer需要的参数:证书内容、端口、日志用到的主机名与swagger前缀、logger */
+interface HttpsServerOptions {
+  key: Buffer;
+  cert: Buffer;
+  port: number;
+  hostName: string;
+  swaggerHost: string;
+  logger: AopLogger;
+}
+
+/**
+ * 在app.listen(httpPort)之后额外挂载一个HTTPS监听:
+ * 复用Nest内建的express实例(app.getHttpAdapter().getInstance())作为请求处理器,
+ * 两个server共享全部路由/中间件/session/swagger,零重复注册。
+ * 注意:不能把httpsOptions传给NestFactory.create,否则ExpressAdapter会把唯一内建server建成https,导致http://访问协议错配。
+ * @param app 已完成listen的NestExpressApplication
+ * @param options 证书、端口与日志参数
+ * @returns 已开始监听的https.Server(预留给后续扩展,如shutdown hooks)
+ */
+function startHttpsServer(
+  app: NestExpressApplication,
+  options: HttpsServerOptions,
+): https.Server {
+  const expressInstance = app.getHttpAdapter().getInstance();
+  const httpsServer = https.createServer(
+    { key: options.key, cert: options.cert },
+    expressInstance,
+  );
+  httpsServer.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS; // 与http server保持一致
+  // 端口被占用等监听错误不能只靠进程级uncaughtException兜底,这里明确记录出来
+  httpsServer.on('error', (err: NodeJS.ErrnoException) => {
+    options.logger.error(
+      `Https server failed to listen on port ${options.port}: ${err.message}`,
+      err.stack,
+    );
+  });
+  httpsServer.listen(options.port, () => {
+    options.logger.log(
+      `Https application is running on: https://${options.hostName}:${options.port}/${options.swaggerHost}`,
+    );
+    options.logger.log(
+      `Https SwaggerJson is running on: https://${options.hostName}:${options.port}/${options.swaggerHost}/json`,
+    );
+    options.logger.log(
+      `Https SwaggerYaml is running on: https://${options.hostName}:${options.port}/${options.swaggerHost}/yaml`,
+    );
+  });
+  return httpsServer;
+}
+
 export async function bootstrap() {
   // 这里传null是为了不覆盖源代码里面的context,后面的参数是显示执行时间,源代码是有的,如果不加相当于覆盖了源代码的配置
   const aopLogger = new AopLogger(null, {
     // timestamp: true, // 这东西感觉有点不准确
   }); // 后期如果里面依赖了其他service,那么需要修改这个的注入方式
-  // 这里导入的是https的证书的方法,不过好像试了报错,不知道是不是证书的问题还是代码的问题
-  // 这里不做太多的纠结,因为https可以有很多方法做到,不一定需要代码实现
   // 这里写一下Nest的请求生命周期:一般来说，一个请求流经中间件、守卫与拦截器，然后到达管道，
   // 并最终回到拦截器中的返回路径中（从而产生响应）
 
+  // 注意:serverOptions里绝对不能再放httpsOptions!
+  // 历史上按官网写法(NestFactory.create传httpsOptions)服务能启动,但swagger不显示、登录异常,根因是
+  // @nestjs/platform-express的ExpressAdapter在httpsOptions存在时会把唯一内建server建成https,
+  // 而app.listen是按http://访问的,协议必然错配。现在HTTP始终由app.listen(httpPort)启动,
+  // HTTPS在listen完成后通过https.createServer挂同一个express实例额外监听httpsPort(见startHttpsServer),
+  // 两个server共享全部路由/中间件/session/swagger,零重复注册。
   const serverOptions: NestApplicationOptions = {
     logger: aopLogger, // 这里应该是修改了底层代码用到的logger函数的调用
     rawBody: true,
     bodyParser: true,
   };
-  // 原本想同时启用http和https的,但是发现按照官网上面的写法,服务是启动成功了,但是swagger不能显示
-  // 并且登录的业务也不能正常使用,暂时就这样留着吧,要么设置http,要么设置https,暂时不使用共存的机制吧
-  const isHttps = parseEnv.read('startHttps') === 'true';
-  let protocol = 'http';
-  if (isHttps) {
+  // http始终监听httpPort(与startHttps=false的行为完全兼容);
+  // startHttps=true且证书文件存在时才额外监听httpsPort,证书缺失则降级为仅http(沿用原有行为)
+  const startHttps = parseEnv.read('startHttps') === 'true';
+  let httpsKey: Buffer | undefined;
+  let httpsCert: Buffer | undefined;
+  if (startHttps) {
     const pemPath = parseEnv.getPemPath();
     const privateKeyPemPath = join(pemPath, 'privateKey.pem');
     const certificatePemPath = join(pemPath, 'certificate.pem');
     if (fs.existsSync(privateKeyPemPath) && fs.existsSync(certificatePemPath)) {
-      serverOptions.httpsOptions = {
-        key: fs.readFileSync(privateKeyPemPath),
-        cert: fs.readFileSync(certificatePemPath),
-      };
-      protocol = 'https';
+      httpsKey = fs.readFileSync(privateKeyPemPath);
+      httpsCert = fs.readFileSync(certificatePemPath);
+    } else {
+      aopLogger.warn(
+        `Https证书缺失,降级为仅http: ${privateKeyPemPath}, ${certificatePemPath}`,
+      );
     }
   }
   const app = await NestFactory.create<NestExpressApplication>(
@@ -92,6 +152,8 @@ export async function bootstrap() {
 
   const config: ConfigService = app.get<ConfigService>(GLOBAL_CONFIG);
   const httpPort = config.get<number>('httpPort', 3000);
+  // httpsPort只在startHttps=true且证书齐全时生效(ConfigService.get会把ini里的数字串转成number)
+  const httpsPort = config.get<number>('httpsPort', 3001);
   const hostName = config.get<string>('hostName', 'localhost');
   const mongooseService = app.get<MongooseConfigService>(MongooseConfigService);
   const swaggerHost = 'swagger-ui';
@@ -534,14 +596,15 @@ export async function bootstrap() {
   // app.enableShutdownHooks();
 
   const server = await app.listen(httpPort).then((server) => {
+    // app.listen监听的永远是http(httpsOptions已不再传给NestFactory.create),https地址由startHttpsServer单独打印
     aopLogger.log(
-      `Application is running on: ${protocol}://${hostName}:${httpPort}/${swaggerHost}`,
+      `Application is running on: http://${hostName}:${httpPort}/${swaggerHost}`,
     );
     aopLogger.log(
-      `SwaggerJson is running on: ${protocol}://${hostName}:${httpPort}/${swaggerHost}/json`,
+      `SwaggerJson is running on: http://${hostName}:${httpPort}/${swaggerHost}/json`,
     );
     aopLogger.log(
-      `SwaggerYaml is running on: ${protocol}://${hostName}:${httpPort}/${swaggerHost}/yaml`,
+      `SwaggerYaml is running on: http://${hostName}:${httpPort}/${swaggerHost}/yaml`,
     );
     aopLogger.log(
       `Node Version: ${process.version}, processID : ${process.pid}`,
@@ -555,7 +618,18 @@ export async function bootstrap() {
   //   'utf-8',
   // );
   // console.log('Registered routes dumped to router.json');
-  server.keepAliveTimeout = 10 * 1000; // 设置服务器keep alive 为10s,与客户端TCP保持10s长连接无需握手
+  server.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS; // 设置服务器keep alive 为10s,与客户端TCP保持10s长连接无需握手
+  // 证书齐全时在http之外额外挂一个https监听,复用同一个express实例,共享全部路由/中间件/session/swagger
+  if (httpsKey && httpsCert) {
+    startHttpsServer(app, {
+      key: httpsKey,
+      cert: httpsCert,
+      port: httpsPort,
+      hostName,
+      swaggerHost,
+      logger: aopLogger,
+    });
+  }
   // 开始监听同步消息服务
   // syncUpdateCacheService.startListening();
   // 启动完成写启动时间
