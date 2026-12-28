@@ -145,3 +145,9 @@ RSA数据库加解密
     aesKey启动时随机生成,考虑多次重启时的问题。
     tripleKey和tripleIv加密废弃,删除所有使用到的地方。换成所有地方都使用AES加密
     jwtSecret也是随机生成一个,然后使用AES加密存。这个密钥可以随机生成,但是需要每台服务器都一样。
+
+    pem\config.ini里面的aesKey仅用于config.ini的数据加密,如果有轮换,把config.ini里面加密的值改成明文,重启后就是轮换后的密文.
+    HTTPS证书: 目前非加密放在pem目录中,分别为privateKey.pem和certificate.pem,单点登录需要的公钥为azure-ad-certificate.pem
+    其他RSA密钥对使用createRsaPem.mjs进行生成,按文件夹编辑时间顺序排序使用,优先使用最新的,后期如果考虑不使用文件编辑时间排序,则在uuid上加入时间
+    然后再按时间排序,这样编辑文件不影响新旧使用.
+    RSA密钥对里面就是绑定非对称和对称的AES KEY,如果使用AES加密的值也需要记录uuid,以免轮换问题
