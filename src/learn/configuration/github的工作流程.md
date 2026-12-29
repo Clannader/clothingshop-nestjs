@@ -107,3 +107,10 @@ git fetch [仓库分类名:upstream] [分支名]
 	name = xxx
 	email = xxx
 ```
+
+## 10. 关于一次提交多个分支的快捷方式
+
+```
+查询git commit的hash值 git log --oneline, 获取某次提交的8位hash值, 然后执行下面的命令即可一次性提交多个分支.
+git cherry-pick -n hash值1 hash值2 hash值3, 这样就可以把其他分支的提交合并到当前分支了, 然后执行 git commit -m "xxx" 即可.
+```
