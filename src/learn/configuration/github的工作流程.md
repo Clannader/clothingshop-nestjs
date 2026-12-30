@@ -118,9 +118,10 @@ git cherry-pick -n hash值1 hash值2 hash值3, 这样就可以把其他分支的
 git log <分支号> -3(-n 取前几条提交信息) --pretty=format:"%h|%ad|%an|%s"
 // %h = 短 hash(截断的 SHA-1),%ad = 作者日期,%an = 作者,%s = 提交主题;要完整 40 位 hash 就用 %H
 git log HEAD <分支号>   # 差异提交清单,确认它确实领先当前分支
-git show <hash> --stat   # 看改动
+git show <hash> --stat   # 看改动,按q退出
 git branch --contains <hash>    # 确认它只存在于某个分支,尚未进入当前分支
 
-最简单写法: git log -1 --oneline <分支号> # 只看 tip 一行
+最简单写法: git log -1 --oneline <分支号> # 只看 tip 一行,查看结果为commit包含在哪些分支上
 git rev-parse --short <分支号> # 只输出 hash 本身
+查看2分支差异的hash值: A领先B的提交 git rev-list --abbrev-commit B..A ,查看完整hash值删除参数 --abbrev-commit即可
 ```
