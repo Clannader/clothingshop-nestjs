@@ -126,3 +126,14 @@ git rev-parse --short <分支号> # 只输出 hash 本身
 查看2分支差异的hash值: A领先B的提交 git rev-list --abbrev-commit B..A ,查看完整hash值删除参数 --abbrev-commit即可
 这个命令列出详细差异信息 git cherry -v B A
 ```
+
+```
+最终测试步骤如下:
+需求: 把分支A的提交合并到另一个分支B上,只需要分支A和分支C的差异记录
+对于修改一个同样的问题,需要合并到不同的Hotfix分支上时,就可以使用以下命令,只需要再某个分支上改好,其他分支获取提交变更就行
+例如: 需要合并Hotfix A, Hotfix B, Hotfix C 分支,那么我们先在 Hotfix A 分支上修改好,正常提交PR
+修改Hotfix B时, 执行git rev-list --abbrev-commit HotfixB..HotfixA,获取差异的hash值,hash值排序是从最新到最旧的顺序
+然后执行git cherry-pick -n (最旧到最新,反过来)hash值1 hash值2 hash值3, 这样就可以把其他分支的提交合并到当前分支了, 这时候是应用更改未提交的状态
+如果想回退git cherry-pick --abort, 这样就可以回退到未执行git cherry-pick之前的状态了
+然后就可以执行 git commit -m "xxx" 即可.
+```
