@@ -124,4 +124,5 @@ git branch --contains <hash>    # 确认它只存在于某个分支,尚未进入
 最简单写法: git log -1 --oneline <分支号> # 只看 tip 一行,查看结果为commit包含在哪些分支上
 git rev-parse --short <分支号> # 只输出 hash 本身
 查看2分支差异的hash值: A领先B的提交 git rev-list --abbrev-commit B..A ,查看完整hash值删除参数 --abbrev-commit即可
+这个命令列出详细差异信息 git cherry -v B A
 ```
