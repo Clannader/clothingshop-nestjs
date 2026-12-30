@@ -23,6 +23,11 @@ const publicPemName = 'public-rsa.pem';
 const privatePemName = 'private-rsa.pem';
 const privateAesKeyName = 'private-aes.ini';
 const pemDirectory = 'rsa';
+/**
+ * 合法的 ObjectId 目录名：24 位十六进制（与 scripts/createRsaPem.mjs 的生成规则保持一致）
+ * 不用 Types.ObjectId.isValid：它对任意 12 字节字符串也返回 true，目录名场景会误判
+ */
+const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/;
 
 export type SecretPem = {
   publicPem: string;
@@ -214,20 +219,35 @@ export class MemoryCacheService {
           'The rsa directory does not exist',
         );
       }
-      const rsaDirs = readdirSync(rsaPath);
-      let createTimeMs = 0;
-      for (const rsaKey of rsaDirs) {
-        if (validator.isUUID(rsaKey)) {
-          const statDir = statSync(join(rsaPath, rsaKey));
-          if (statDir.ctimeMs > createTimeMs) {
-            createTimeMs = statDir.ctimeMs;
-            latestRsaKey = rsaKey;
-          }
-        }
-      }
+      latestRsaKey = this.findLatestRsaKeyId(readdirSync(rsaPath), rsaPath);
       await this.setMemoryCache('latestRsaKey', latestRsaKey);
     }
     return this.getInternalRsaPem(latestRsaKey);
+  }
+
+  // 在 rsa 目录下找最新一版密钥的目录名
+  // 优先按 MongoDB _id 排序规则取最新的 ObjectId 目录（与 scripts/createRsaPem.mjs 的命名规则一致）；
+  // 没有任何 ObjectId 目录时回退到历史 UUID 目录（按 ctime 取最新），保证切换期间不会中断
+  private findLatestRsaKeyId(rsaDirs: string[], rsaPath: string): string {
+    const rsaIdDirs = rsaDirs
+      .filter((dir) => OBJECT_ID_PATTERN.test(dir))
+      .sort();
+    if (rsaIdDirs.length > 0) {
+      // ObjectId 高 4 字节为大端序秒级时间戳，24 位十六进制字符串的字典序与 _id 的 BSON 字节序一致
+      return rsaIdDirs[rsaIdDirs.length - 1];
+    }
+    let latestUuid = '';
+    let createTimeMs = 0;
+    for (const rsaKey of rsaDirs) {
+      if (validator.isUUID(rsaKey)) {
+        const statDir = statSync(join(rsaPath, rsaKey));
+        if (statDir.ctimeMs > createTimeMs) {
+          createTimeMs = statDir.ctimeMs;
+          latestUuid = rsaKey;
+        }
+      }
+    }
+    return latestUuid;
   }
 
   // 通过secretId查找对应的RSA密钥
